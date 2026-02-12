@@ -125,6 +125,7 @@ export default function IntakeFormPage() {
             userId: user.uid,
             createdAt: serverTimestamp(),
             documentUrl: documentUrl,
+            status: "Submitted",
         };
 
         const intakeFormsCollection = collection(firestore, "intakeForms");

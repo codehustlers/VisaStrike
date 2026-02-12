@@ -72,6 +72,16 @@
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the intake form submission.",
+          "enum": [
+            "Submitted",
+            "In Review",
+            "Action Plan Ready",
+            "Completed"
+          ]
         }
       },
       "required": [
@@ -83,7 +93,8 @@
         "contactMethod",
         "caseSummary",
         "hasOverstayed",
-        "createdAt"
+        "createdAt",
+        "status"
       ]
     }
   },
