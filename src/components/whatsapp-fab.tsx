@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { useAuthUser } from '@/hooks/use-auth-user';
 
 const WhatsAppIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" {...props}>
@@ -12,13 +15,31 @@ const WhatsAppIcon = (props: React.SVGProps<SVGSVGElement>) => (
 )
 
 export function WhatsAppFAB() {
+  const { user, loading, isAdmin, isAgent } = useAuthUser();
+
+  // Don't show the button for admins or agents, or while loading user data.
+  if (loading || isAdmin || isAgent) {
+    return null;
+  }
+  
+  const phoneNumber = "254000000000";
+  let message;
+
+  if (user) {
+    message = `Hello, I have a question about my VisaStrike account. My registered email is ${user.email}.`;
+  } else {
+    message = "Hello, I have a question about VisaStrike services.";
+  }
+
+  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
   return (
     <Button
       asChild
       className="fixed bottom-6 right-6 z-50 h-16 w-16 rounded-full bg-[#25D366] p-3 text-white shadow-lg transition-transform duration-300 ease-in-out hover:scale-110 hover:bg-[#1DAE53] focus:outline-none focus:ring-2 focus:ring-[#25D366] focus:ring-offset-2"
       aria-label="Chat on WhatsApp"
     >
-      <Link href="https://wa.me/254000000000" target="_blank" rel="noopener noreferrer">
+      <Link href={whatsappUrl} target="_blank" rel="noopener noreferrer">
         <WhatsAppIcon className="h-full w-full" />
       </Link>
     </Button>
