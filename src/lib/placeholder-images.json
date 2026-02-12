@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-image",
+      "description": "A professional person assisting a client at a desk.",
+      "imageUrl": "https://images.unsplash.com/photo-1690264534339-ce8261659475?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkZXNrJTIwbWVldGluZ3xlbnwwfHx8fDE3NzA4OTc0NTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "desk meeting"
+    },
+    {
+      "id": "support-image",
+      "description": "A friendly customer support agent with a headset.",
+      "imageUrl": "https://images.unsplash.com/photo-1551434678-e076c223a692?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8Y3VzdG9tZXIlMjBzdXBwb3J0fGVufDB8fHx8MTc3MDc5ODYxMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "customer support"
+    }
+  ]
 }
