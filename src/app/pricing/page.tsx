@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -7,6 +8,7 @@ import { Check, Minus } from "lucide-react";
 import { packages } from "@/lib/services";
 import { cn } from "@/lib/utils";
 import PaystackButton from "@/components/paystack-button";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const allFeaturesList = [
     "Full Case Review & Analysis",
@@ -30,6 +32,8 @@ const allFeaturesList = [
 const allFeatures = [...new Set(allFeaturesList)];
 
 export default function PricingPage() {
+    const pricingHeaderImage = PlaceHolderImages.find(p => p.id === 'pricing-header');
+
     const getPackageFeatures = (pkgId: string): string[] => {
         const pkg = packages.find(p => p.id === pkgId);
         if (!pkg) return [];
@@ -59,17 +63,36 @@ export default function PricingPage() {
 
   return (
     <div className="bg-background">
+      <section
+        className="relative w-full h-[40vh] flex items-center justify-center text-center text-white"
+      >
+        <div className="absolute inset-0 bg-primary/60" />
+        {pricingHeaderImage && (
+            <Image
+                src={pricingHeaderImage.imageUrl}
+                alt={pricingHeaderImage.description}
+                fill
+                className="object-cover -z-10"
+                data-ai-hint={pricingHeaderImage.imageHint}
+            />
+        )}
+        <div className="relative container mx-auto px-4 md:px-6">
+            <div className="flex flex-col items-center space-y-4">
+                <h1 className="font-headline text-3xl font-bold tracking-tighter sm:text-5xl">Pricing & Services</h1>
+                <p className="max-w-[900px] text-white/90 md:text-xl">
+                Transparent pricing for professional immigration support. Choose your package and start today.
+                </p>
+            </div>
+        </div>
+      </section>
+
       <section className="w-full py-12 md:py-24 lg:py-32">
         <div className="container mx-auto px-4 md:px-6">
-          <div className="flex flex-col items-center space-y-4 text-center">
-            <h1 className="font-headline text-3xl font-bold tracking-tighter sm:text-5xl">Pricing & Services</h1>
-            <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-              Transparent pricing for professional immigration support. Choose your package and start today.
-            </p>
+          <div className="text-center mb-12">
             <p className="text-sm text-muted-foreground">50% deposit required to start work. Balance due before submission/final deliverables.</p>
           </div>
 
-          <div className="mx-auto grid max-w-sm items-stretch gap-8 py-12 sm:max-w-4xl sm:grid-cols-2 md:gap-12 lg:max-w-5xl lg:grid-cols-4">
+          <div className="mx-auto grid max-w-sm items-stretch gap-8 sm:max-w-4xl sm:grid-cols-2 md:gap-12 lg:max-w-5xl lg:grid-cols-4">
             {packages.map((pkg, index) => (
               <Card key={pkg.id} className={cn("flex flex-col", index === 2 ? "border-primary shadow-lg" : "")}>
                 <CardHeader className="pb-4">

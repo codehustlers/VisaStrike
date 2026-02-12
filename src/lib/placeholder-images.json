@@ -17,6 +17,36 @@
       "description": "Cityscape of Nairobi at dusk.",
       "imageUrl": "https://images.unsplash.com/photo-1593799331888-c769062b9f6f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxOYWlyb2JpJTIwY2l0eXNjYXBlfGVufDB8fHx8MTcxMDQ5MzU2NHww&ixlib=rb-4.0.3&q=80&w=1080",
       "imageHint": "nairobi cityscape"
+    },
+    {
+      "id": "how-it-works-1",
+      "description": "A person starting their case on a laptop.",
+      "imageUrl": "https://images.unsplash.com/photo-1516321497487-e288fb19713f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxvbmxpbmUlMjBmb3JtfGVufDB8fHx8MTc3MDk4MTU4Nnww&ixlib=rb-4.1.0&q=80&w=600",
+      "imageHint": "online form"
+    },
+    {
+      "id": "how-it-works-2",
+      "description": "Uploading documents through a secure portal.",
+      "imageUrl": "https://images.unsplash.com/photo-1583521214693-7de59637869b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxkb2N1bWVudCUyMHVwbG9hZHxlbnwwfHx8fDE3NzA5ODE2MjR8MA&ixlib=rb-4.1.0&q=80&w=600",
+      "imageHint": "document upload"
+    },
+    {
+      "id": "how-it-works-3",
+      "description": "A team of experts building a case.",
+      "imageUrl": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx0ZWFtJTIwd29ya2luZ3xlbnwwfHx8fDE3NzA5ODE2NDZ8MA&ixlib=rb-4.1.0&q=80&w=600",
+      "imageHint": "team working"
+    },
+    {
+      "id": "how-it-works-4",
+      "description": "A person receiving their passport, ready for the next step.",
+      "imageUrl": "https://images.unsplash.com/photo-1556740772-1a741367b93e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwYXNzcG9ydCUyMGhhbmR8ZW58MHx8fHwxNzA5ODE2ODB8MA&ixlib=rb-4.1.0&q=80&w=600",
+      "imageHint": "passport hand"
+    },
+    {
+      "id": "pricing-header",
+      "description": "A professional setting with financial documents, representing service pricing.",
+      "imageUrl": "https://images.unsplash.com/photo-1554224155-8d044b5a2b38?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxmaW5hbmNlJTIwZG9jdW1lbnRzfGVufDB8fHx8MTc3MDk4MTc1OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "financial documents"
     }
   ]
 }

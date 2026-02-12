@@ -1,14 +1,39 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { ShieldCheck, ArrowRight, MessageSquare, FileText, Briefcase, UserCheck } from "lucide-react";
+import { ShieldCheck, ArrowRight, MessageSquare } from "lucide-react";
 import { packages, homeFaqs, homeTrustBadges } from "@/lib/services";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const heroImage = PlaceHolderImages.find(p => p.id === 'hero-image');
 const ctaImage = PlaceHolderImages.find(p => p.id === 'cta-background');
+
+const howItWorksSteps = [
+    {
+        title: "1. Start Your Case",
+        description: "Choose a service package and pay the 50% deposit to get started instantly.",
+        imageId: "how-it-works-1"
+    },
+    {
+        title: "2. Submit Details",
+        description: "Use our secure intake portal to provide all necessary case information and documents.",
+        imageId: "how-it-works-2"
+    },
+    {
+        title: "3. We Build Your Case",
+        description: "Our experts analyze your situation and prepare your action plan or application package.",
+        imageId: "how-it-works-3"
+    },
+    {
+        title: "4. Take Action",
+        description: "Receive your submission-ready documents and clear instructions for the next steps.",
+        imageId: "how-it-works-4"
+    }
+];
+
 
 export default function Home() {
   return (
@@ -70,34 +95,29 @@ export default function Home() {
                     <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">A clear, structured process designed for speed and clarity.</p>
                 </div>
                 <div className="mx-auto grid max-w-5xl items-start gap-8 py-12 sm:grid-cols-2 md:gap-12 lg:grid-cols-4">
-                    <div className="grid gap-1 text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                            <FileText className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-bold">1. Start Your Case</h3>
-                        <p className="text-sm text-muted-foreground">Choose a service package and pay the 50% deposit to get started instantly.</p>
-                    </div>
-                    <div className="grid gap-1 text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                            <Briefcase className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-bold">2. Submit Details</h3>
-                        <p className="text-sm text-muted-foreground">Use our secure intake portal to provide all necessary case information and documents.</p>
-                    </div>
-                    <div className="grid gap-1 text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                            <UserCheck className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-bold">3. We Build Your Case</h3>
-                        <p className="text-sm text-muted-foreground">Our experts analyze your situation and prepare your action plan or application package.</p>
-                    </div>
-                    <div className="grid gap-1 text-center">
-                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                            <ArrowRight className="h-6 w-6" />
-                        </div>
-                        <h3 className="text-lg font-bold">4. Take Action</h3>
-                        <p className="text-sm text-muted-foreground">Receive your submission-ready documents and clear instructions for the next steps.</p>
-                    </div>
+                    {howItWorksSteps.map(step => {
+                        const image = PlaceHolderImages.find(p => p.id === step.imageId);
+                        return (
+                            <div key={step.title} className="grid gap-4 text-center">
+                                <div className="relative aspect-video w-full overflow-hidden rounded-lg shadow-lg">
+                                    {image && (
+                                        <Image
+                                            src={image.imageUrl}
+                                            alt={image.description}
+                                            fill
+                                            className="object-cover"
+                                            data-ai-hint={image.imageHint}
+                                            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 22vw"
+                                        />
+                                    )}
+                                </div>
+                                <div className="grid gap-1">
+                                    <h3 className="text-lg font-bold">{step.title}</h3>
+                                    <p className="text-sm text-muted-foreground">{step.description}</p>
+                                </div>
+                            </div>
+                        )
+                    })}
                 </div>
             </div>
         </section>
