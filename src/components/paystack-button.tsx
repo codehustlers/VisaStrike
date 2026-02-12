@@ -15,9 +15,7 @@ interface PaystackButtonProps {
 
 const PaystackButton: React.FC<PaystackButtonProps> = ({ email, amount, metadata, text, className }) => {
   const router = useRouter();
-
-  // TODO: Replace with your public key from environment variables
-  const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || 'pk_test_a0a542369683e35b75b9f91a5e1e3b62b08a8a48';
+  const publicKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY || '';
 
   const config = {
     reference: new Date().getTime().toString(),
@@ -39,8 +37,14 @@ const PaystackButton: React.FC<PaystackButtonProps> = ({ email, amount, metadata
     console.log('Payment dialog closed.');
   };
 
+  if (!publicKey) {
+    console.error("Paystack public key not found. Please set NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY in your environment variables.");
+    return <Button className={className} disabled>{text}</Button>;
+  }
+
+
   return (
-    <Button onClick={() => initializePayment({onSuccess, onClose})} className={className}>
+    <Button variant="outline" onClick={() => initializePayment({onSuccess, onClose})} className={className}>
       {text}
     </Button>
   );

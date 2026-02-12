@@ -9,6 +9,7 @@ import { packages } from "@/lib/services";
 import { cn } from "@/lib/utils";
 import PaystackButton from "@/components/paystack-button";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import MpesaButton from "@/components/mpesa-button";
 
 const allFeaturesList = [
     "Full Case Review & Analysis",
@@ -120,17 +121,27 @@ export default function PricingPage() {
                   </ul>
                 </CardContent>
                 <CardFooter className="flex flex-col items-stretch gap-2">
-                  <PaystackButton
-                    email="user@example.com"
-                    amount={pkg.deposit * 100}
-                    metadata={{
-                      package_name: pkg.name,
-                      package_id: pkg.id,
-                    }}
-                    text="Pay Deposit / Start"
-                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-                  />
-                  <p className="text-xs text-muted-foreground text-center">What happens next: Pay deposit, then access our secure intake form.</p>
+                  <div className="text-center text-sm font-semibold mb-2">Pay Deposit With:</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <MpesaButton
+                      amount={pkg.deposit}
+                      metadata={{
+                        package_name: pkg.name,
+                        package_id: pkg.id,
+                      }}
+                    />
+                    <PaystackButton
+                      email="user@example.com"
+                      amount={pkg.deposit * 100}
+                      metadata={{
+                        package_name: pkg.name,
+                        package_id: pkg.id,
+                      }}
+                      text="Card / Other"
+                      className="w-full"
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center mt-2">What happens next: Pay deposit, then access our secure intake form.</p>
                 </CardFooter>
               </Card>
             ))}
