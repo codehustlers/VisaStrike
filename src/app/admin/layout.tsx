@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { useAdmin } from '@/hooks/use-admin';
+import { useAuthUser } from '@/hooks/use-auth-user';
 import { Loader, LayoutDashboard, Users, Files, Search } from 'lucide-react';
 import { Logo } from '@/components/icons';
 import { cn } from '@/lib/utils';
@@ -22,7 +22,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAdmin, loading } = useAdmin();
+  const { isAdmin, loading } = useAuthUser();
   const router = useRouter();
   const pathname = usePathname();
 

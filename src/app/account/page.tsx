@@ -3,16 +3,17 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useUser, signOut, useAuth, useFirestore, useCollection } from '@/firebase';
+import { signOut, useAuth, useFirestore, useCollection, useDoc } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader, LogOut, FileText, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { collection, query, where, orderBy, Timestamp, DocumentData } from 'firebase/firestore';
+import { collection, query, where, orderBy, Timestamp, DocumentData, doc } from 'firebase/firestore';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import type { VariantProps } from 'class-variance-authority';
 import { badgeVariants } from '@/components/ui/badge';
+import { useAuthUser } from '@/hooks/use-auth-user';
 
 // Define the type for our intake form data, including the ID from Firestore
 interface IntakeForm extends DocumentData {
@@ -41,17 +42,21 @@ const getStatusBadgeVariant = (status: IntakeForm['status']): VariantProps<typeo
 
 
 export default function AccountPage() {
-  const { user, loading: userLoading } = useUser();
+  const { user, profile, loading: authLoading } = useAuthUser();
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!userLoading && !user) {
+    if (!authLoading && !user) {
       router.replace('/login');
     }
-  }, [user, userLoading, router]);
+    // Redirect if not a regular user
+    if (!authLoading && profile && profile.role !== 'user') {
+      router.replace('/login');
+    }
+  }, [user, profile, authLoading, router]);
   
   // Memoize the Firestore query to prevent unnecessary re-fetches
   const intakeFormsQuery = useMemo(() => {
@@ -82,12 +87,16 @@ export default function AccountPage() {
     }
   };
 
-  if (userLoading) {
+  if (authLoading || formsLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+  
+  if (!user) {
+    return null;
   }
 
   return (

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu, User, LogOut, Loader, Shield } from "lucide-react";
 import { Logo } from "@/components/icons";
-import { useUser, signOut, useAuth } from "@/firebase";
+import { signOut, useAuth } from "@/firebase";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useRouter } from "next/navigation";
-import { useAdmin } from "@/hooks/use-admin";
+import { useAuthUser } from "@/hooks/use-auth-user";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -25,7 +25,7 @@ const navLinks = [
 ];
 
 export function Header() {
-  const { user, isAdmin, loading } = useAdmin();
+  const { user, loading, isAdmin, isAgent } = useAuthUser();
   const auth = useAuth();
   const router = useRouter();
 
@@ -33,6 +33,8 @@ export function Header() {
     await signOut(auth);
     router.push('/');
   }
+
+  const dashboardHref = isAdmin ? '/admin' : isAgent ? '/agents/dashboard' : '/account';
 
   const AuthButtons = () => {
     if (loading) {
@@ -50,11 +52,14 @@ export function Header() {
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/account">Dashboard</Link>
+              <Link href={dashboardHref}>Dashboard</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/start/intake">Start New Case</Link>
-            </DropdownMenuItem>
+            {!isAdmin && !isAgent && (
+              <DropdownMenuItem asChild>
+                <Link href="/start/intake">Start New Case</Link>
+              </DropdownMenuItem>
+            )}
+            
             {isAdmin && (
               <>
                 <DropdownMenuSeparator />
@@ -135,7 +140,7 @@ export function Header() {
                   {user ? (
                     <>
                       <Button asChild className="w-full">
-                        <Link href="/account">My Account</Link>
+                        <Link href={dashboardHref}>My Dashboard</Link>
                       </Button>
                       {isAdmin && (
                         <Button asChild variant="outline" className="w-full">
