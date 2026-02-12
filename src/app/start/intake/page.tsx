@@ -1,5 +1,8 @@
+
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -25,8 +28,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowRight } from "lucide-react";
-
+import { ArrowRight, Loader } from "lucide-react";
+import { useUser } from "@/firebase";
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name is required."),
@@ -37,33 +40,61 @@ const formSchema = z.object({
   caseSummary: z.string().min(50, "Please provide a brief summary of at least 50 characters."),
   hasOverstayed: z.boolean().default(false),
   overstayDetails: z.string().optional(),
-  documentUpload: z.any().optional(), // File upload is complex on server, making optional for UI demo
+  documentUpload: z.any().optional(), // File upload logic to be added
   terms: z.boolean().refine(val => val === true, {
     message: "You must confirm the information is true and complete.",
   }),
 });
 
 export default function IntakeFormPage() {
-    const { toast } = useToast();
+  const { user, loading } = useUser();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login?redirect=/start/intake');
+    }
+  }, [user, loading, router]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-        fullName: "",
-        email: "",
-        phone: "",
-        citizenship: "",
-        caseSummary: "",
-        hasOverstayed: false,
-        terms: false,
+      fullName: user?.displayName || "",
+      email: user?.email || "",
+      phone: "",
+      citizenship: "",
+      caseSummary: "",
+      hasOverstayed: false,
+      terms: false,
     },
   });
 
+  useEffect(() => {
+    if (user) {
+      form.reset({
+        fullName: user.displayName || "",
+        email: user.email || "",
+      });
+    }
+  }, [user, form]);
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     console.log(values);
+    // TODO: Implement secure file upload to Firebase Storage
+    // and save form data to Firestore
     toast({
       title: "Intake Form Submitted!",
       description: "Our team will review your information and get in touch shortly.",
     });
+  }
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-[80vh] items-center justify-center">
+        <Loader className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
   return (
@@ -78,7 +109,7 @@ export default function IntakeFormPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="fullName" render={({ field }) => ( <FormItem><FormLabel>Full Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                <FormField control={form.control} name="email" render={({ field }) => ( <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input placeholder="john.doe@example.com" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                <FormField control={form.control} name="email" render={({ field }) => ( <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input placeholder="john.doe@example.com" {...field} readOnly /></FormControl><FormMessage /></FormItem> )} />
                 <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Phone / WhatsApp</FormLabel><FormControl><Input placeholder="+254 712 345 678" {...field} /></FormControl><FormMessage /></FormItem> )} />
                 <FormField control={form.control} name="citizenship" render={({ field }) => ( <FormItem><FormLabel>Citizenship</FormLabel><FormControl><Input placeholder="Country of citizenship" {...field} /></FormControl><FormMessage /></FormItem> )} />
               </div>
@@ -122,9 +153,9 @@ export default function IntakeFormPage() {
               )}
                <FormField control={form.control} name="documentUpload" render={({ field }) => (
                   <FormItem>
-                      <FormLabel>Upload Documents</FormLabel>
-                      <FormControl><Input type="file" {...form.register("documentUpload")} /></FormControl>
-                      <FormDescription>Upload copies of your passport, current/expired visa, and any other relevant documents. (PDF, JPG, PNG)</FormDescription>
+                      <FormLabel>Upload Documents (Coming Soon)</FormLabel>
+                      <FormControl><Input type="file" {...form.register("documentUpload")} disabled /></FormControl>
+                      <FormDescription>Secure document upload will be enabled soon. You can submit your case now and upload documents later.</FormDescription>
                       <FormMessage />
                   </FormItem>
               )} />

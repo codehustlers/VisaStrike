@@ -1,10 +1,21 @@
+
 "use client";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, MessageSquare } from "lucide-react";
+import { Menu, MessageSquare, User, LogOut, Loader } from "lucide-react";
 import { Logo } from "@/components/icons";
+import { useUser, signOut, useAuth } from "@/firebase";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useRouter } from "next/navigation";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -13,6 +24,57 @@ const navLinks = [
 ];
 
 export function Header() {
+  const { user, loading } = useUser();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/');
+  }
+
+  const AuthButtons = () => {
+    if (loading) {
+      return <Loader className="animate-spin" />;
+    }
+    if (user) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="rounded-full">
+              <User />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/account">Account Settings</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/start/intake">Start Intake</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+    return (
+      <>
+        <Button variant="ghost" asChild>
+          <Link href="/login">Log In</Link>
+        </Button>
+        <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
+          <Link href="/signup">Sign Up</Link>
+        </Button>
+      </>
+    );
+  };
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card shadow-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
@@ -31,15 +93,7 @@ export function Header() {
           ))}
         </nav>
         <div className="hidden items-center gap-4 md:flex">
-          <Button variant="ghost" asChild>
-            <Link href="/support">
-              <MessageSquare className="mr-2 h-4 w-4" />
-              Talk to Support
-            </Link>
-          </Button>
-          <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href="/pricing">Pay Deposit / Start</Link>
-          </Button>
+          <AuthButtons />
         </div>
         <div className="md:hidden">
           <Sheet>
@@ -65,16 +119,26 @@ export function Header() {
                     </Link>
                   ))}
                 </nav>
-                <div className="grid gap-4">
-                    <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                        <Link href="/pricing">Pay Deposit / Start</Link>
-                    </Button>
-                    <Button variant="outline" asChild className="w-full">
-                        <Link href="/support">
-                            <MessageSquare className="mr-2 h-4 w-4" />
-                            Talk to Support
-                        </Link>
-                    </Button>
+                 <div className="grid gap-4">
+                  {user ? (
+                    <>
+                      <Button asChild className="w-full">
+                        <Link href="/account">My Account</Link>
+                      </Button>
+                      <Button variant="outline" onClick={handleSignOut} className="w-full text-destructive">
+                        Log Out
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
+                          <Link href="/signup">Sign Up</Link>
+                      </Button>
+                       <Button variant="outline" asChild className="w-full">
+                          <Link href="/login">Log In</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </SheetContent>
