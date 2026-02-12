@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
+import { WhatsAppFAB } from '@/components/whatsapp-fab';
 
 export const metadata: Metadata = {
   title: 'VisaStrike Kenya | Fast, Smart Immigration Support',
@@ -27,6 +28,7 @@ export default function RootLayout({
         <main>{children}</main>
         <Footer />
         <Toaster />
+        <WhatsAppFAB />
       </body>
     </html>
   );
