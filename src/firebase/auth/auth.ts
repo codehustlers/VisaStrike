@@ -31,6 +31,7 @@ export async function signUp(auth: Auth, firestore: Firestore, data: SignUpData)
     name: data.name,
     email: user.email,
     createdAt: serverTimestamp(),
+    role: 'user',
   };
 
   const userDocRef = doc(firestore, 'users', user.uid);

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, MessageSquare, User, LogOut, Loader } from "lucide-react";
+import { Menu, User, LogOut, Loader, Shield } from "lucide-react";
 import { Logo } from "@/components/icons";
 import { useUser, signOut, useAuth } from "@/firebase";
 import {
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useRouter } from "next/navigation";
+import { useAdmin } from "@/hooks/use-admin";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -24,7 +25,7 @@ const navLinks = [
 ];
 
 export function Header() {
-  const { user, loading } = useUser();
+  const { user, isAdmin, loading } = useAdmin();
   const auth = useAuth();
   const router = useRouter();
 
@@ -49,11 +50,22 @@ export function Header() {
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/account">Account Settings</Link>
+              <Link href="/account">Dashboard</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/start/intake">Start Intake</Link>
+              <Link href="/start/intake">Start New Case</Link>
             </DropdownMenuItem>
+            {isAdmin && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/admin">
+                    <Shield className="mr-2 h-4 w-4" />
+                    Admin Panel
+                  </Link>
+                </DropdownMenuItem>
+              </>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
               <LogOut className="mr-2 h-4 w-4" />
@@ -125,7 +137,12 @@ export function Header() {
                       <Button asChild className="w-full">
                         <Link href="/account">My Account</Link>
                       </Button>
-                      <Button variant="outline" onClick={handleSignOut} className="w-full text-destructive">
+                      {isAdmin && (
+                        <Button asChild variant="outline" className="w-full">
+                          <Link href="/admin">Admin Panel</Link>
+                        </Button>
+                      )}
+                      <Button variant="destructive" onClick={handleSignOut} className="w-full">
                         Log Out
                       </Button>
                     </>
