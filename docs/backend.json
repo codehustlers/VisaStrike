@@ -80,18 +80,32 @@
             "Phone"
           ]
         },
+        "entryDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date the traveler entered the country."
+        },
+        "visaExpiryDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The date the traveler's visa or permit expires."
+        },
         "caseSummary": {
           "type": "string"
         },
-        "hasOverstayed": {
-          "type": "boolean"
-        },
-        "overstayDetails": {
-          "type": "string"
+        "overstayDuration": {
+          "type": "number",
+          "description": "Calculated number of days overstayed. 0 or null if not overstayed."
         },
         "documentUrl": {
           "type": "string",
-          "format": "uri"
+          "format": "uri",
+          "description": "URL to the primary uploaded document."
+        },
+        "policeClearanceUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "URL to the police clearance certificate, if required."
         },
         "createdAt": {
           "type": "string",
@@ -115,8 +129,9 @@
         "phone",
         "citizenship",
         "contactMethod",
+        "entryDate",
+        "visaExpiryDate",
         "caseSummary",
-        "hasOverstayed",
         "createdAt",
         "status"
       ]

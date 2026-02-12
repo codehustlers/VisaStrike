@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { format, differenceInDays } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,12 +29,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowRight, Loader } from "lucide-react";
+import { ArrowRight, Loader, CalendarIcon, AlertTriangle } from "lucide-react";
 import { useUser, useFirestore, useStorage } from "@/firebase";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name is required."),
@@ -41,16 +47,26 @@ const formSchema = z.object({
   phone: z.string().min(10, "A valid phone number is required."),
   citizenship: z.string().min(2, "Citizenship is required."),
   contactMethod: z.enum(["Email", "WhatsApp", "Phone"]),
+  entryDate: z.date({ required_error: "Your date of entry is required."}),
+  visaExpiryDate: z.date({ required_error: "Your visa/permit expiry date is required."}),
   caseSummary: z.string().min(50, "Please provide a brief summary of at least 50 characters."),
-  hasOverstayed: z.boolean().default(false),
-  overstayDetails: z.string().optional(),
   documentUpload: z.any().optional(),
+  policeClearanceUpload: z.any().optional(),
   terms: z.boolean().refine(val => val === true, {
     message: "You must confirm the information is true and complete.",
   }),
-}).refine(data => !data.hasOverstayed || (data.hasOverstayed && data.overstayDetails && data.overstayDetails.length > 0), {
-    message: "Overstay details are required if you have overstayed.",
-    path: ["overstayDetails"],
+}).refine(data => {
+    // If overstay is > 90 days, police clearance is required.
+    if (data.visaExpiryDate) {
+        const overstay = differenceInDays(new Date(), data.visaExpiryDate);
+        if (overstay > 90) {
+            return !!data.policeClearanceUpload && data.policeClearanceUpload.length > 0;
+        }
+    }
+    return true;
+}, {
+    message: "A Police Clearance Certificate is mandatory for overstays exceeding 90 days.",
+    path: ["policeClearanceUpload"],
 });
 
 export default function IntakeFormPage() {
@@ -60,12 +76,7 @@ export default function IntakeFormPage() {
   const firestore = useFirestore();
   const storage = useStorage();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!userLoading && !user) {
-      router.replace('/login?redirect=/start/intake');
-    }
-  }, [user, userLoading, router]);
+  const [overstayDays, setOverstayDays] = useState<number | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -75,11 +86,31 @@ export default function IntakeFormPage() {
       phone: "",
       citizenship: "",
       caseSummary: "",
-      hasOverstayed: false,
-      overstayDetails: "",
       terms: false,
     },
   });
+
+  const visaExpiryDate = form.watch("visaExpiryDate");
+
+  useEffect(() => {
+    if (visaExpiryDate) {
+      const today = new Date();
+      // Set time to 0 to compare dates only
+      today.setHours(0, 0, 0, 0);
+      const expiry = new Date(visaExpiryDate);
+      expiry.setHours(0, 0, 0, 0);
+
+      if (expiry < today) {
+        const duration = differenceInDays(today, expiry);
+        setOverstayDays(duration);
+      } else {
+        setOverstayDays(0);
+      }
+    } else {
+      setOverstayDays(null);
+    }
+  }, [visaExpiryDate]);
+
 
   useEffect(() => {
     if (user) {
@@ -89,12 +120,18 @@ export default function IntakeFormPage() {
         phone: "",
         citizenship: "",
         caseSummary: "",
-        hasOverstayed: false,
-        overstayDetails: "",
         terms: false,
       });
     }
   }, [user, form]);
+
+  const uploadFile = async (fileList: FileList | undefined, folder: string): Promise<string | null> => {
+      if (!user || !storage || !fileList || fileList.length === 0) return null;
+      const file = fileList[0];
+      const storageRef = ref(storage, `${folder}/${user.uid}/${Date.now()}-${file.name}`);
+      const uploadResult = await uploadBytes(storageRef, file);
+      return getDownloadURL(uploadResult.ref);
+  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user) {
@@ -107,24 +144,22 @@ export default function IntakeFormPage() {
     }
 
     setIsSubmitting(true);
-    let documentUrl: string | null = null;
-
+    
     try {
-        const fileList = values.documentUpload as FileList | undefined;
-        if (fileList && fileList.length > 0) {
-            const file = fileList[0];
-            const storageRef = ref(storage, `intake-documents/${user.uid}/${Date.now()}-${file.name}`);
-            const uploadResult = await uploadBytes(storageRef, file);
-            documentUrl = await getDownloadURL(uploadResult.ref);
-        }
+        const [documentUrl, policeClearanceUrl] = await Promise.all([
+            uploadFile(values.documentUpload, 'intake-documents'),
+            uploadFile(values.policeClearanceUpload, 'police-clearance')
+        ]);
 
-        const { documentUpload, ...formData } = values;
+        const { documentUpload, policeClearanceUpload, ...formData } = values;
 
         const intakeData = {
             ...formData,
             userId: user.uid,
             createdAt: serverTimestamp(),
             documentUrl: documentUrl,
+            policeClearanceUrl: policeClearanceUrl,
+            overstayDuration: overstayDays,
             status: "Submitted",
         };
 
@@ -156,12 +191,12 @@ export default function IntakeFormPage() {
                 setIsSubmitting(false);
             });
 
-    } catch (error: any) { // Catches storage errors
+    } catch (error: any) { 
         console.error("File upload error:", error);
         toast({
             variant: "destructive",
             title: "Upload Failed",
-            description: error.message || "Your document could not be uploaded.",
+            description: error.message || "A document could not be uploaded.",
         });
         setIsSubmitting(false);
     }
@@ -176,6 +211,7 @@ export default function IntakeFormPage() {
   }
   
   const documentUploadRef = form.register("documentUpload");
+  const policeClearanceUploadRef = form.register("policeClearanceUpload");
 
   return (
     <div className="bg-background">
@@ -193,6 +229,57 @@ export default function IntakeFormPage() {
                 <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem><FormLabel>Phone / WhatsApp</FormLabel><FormControl><Input placeholder="+254 712 345 678" {...field} /></FormControl><FormMessage /></FormItem> )} />
                 <FormField control={form.control} name="citizenship" render={({ field }) => ( <FormItem><FormLabel>Citizenship</FormLabel><FormControl><Input placeholder="Country of citizenship" {...field} /></FormControl><FormMessage /></FormItem> )} />
               </div>
+               <div className="grid md:grid-cols-2 gap-8">
+                <FormField control={form.control} name="entryDate" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Date of Entry</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                 )} />
+                <FormField control={form.control} name="visaExpiryDate" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Visa/Permit Expiry Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                 )} />
+              </div>
+              
+              {overstayDays !== null && overstayDays > 0 && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Overstay Detected</AlertTitle>
+                  <AlertDescription>
+                    Our system has calculated an overstay of approximately <span className="font-bold">{overstayDays} day(s)</span>. Please provide a detailed explanation in the case summary. Penalties may apply.
+                  </AlertDescription>
+                </Alert>
+              )}
+
               <FormField control={form.control} name="contactMethod" render={({ field }) => (
                   <FormItem>
                       <FormLabel>Preferred Contact Method</FormLabel>
@@ -210,35 +297,31 @@ export default function IntakeFormPage() {
               <FormField control={form.control} name="caseSummary" render={({ field }) => (
                   <FormItem>
                       <FormLabel>Brief Case Summary</FormLabel>
-                      <FormControl><Textarea placeholder="Briefly describe your situation, including key dates (visa expiry, entry date, etc.)." className="min-h-[120px]" {...field} /></FormControl>
+                      <FormControl><Textarea placeholder="Briefly describe your situation, including key dates (visa expiry, entry date, etc.) and reasons for any overstay." className="min-h-[120px]" {...field} /></FormControl>
                       <FormMessage />
                   </FormItem>
               )} />
-              <FormField control={form.control} name="hasOverstayed" render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                      <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                      <div className="space-y-1 leading-none">
-                          <FormLabel>Have you overstayed your visa or permit?</FormLabel>
-                      </div>
-                  </FormItem>
-              )} />
-              {form.watch("hasOverstayed") && (
-                <FormField control={form.control} name="overstayDetails" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Overstay Details</FormLabel>
-                        <FormControl><Textarea placeholder="Please provide details about your overstay, including the duration and any reasons." {...field} /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
-              )}
+              
                <FormField control={form.control} name="documentUpload" render={({ field }) => (
                   <FormItem>
-                      <FormLabel>Upload Documents</FormLabel>
+                      <FormLabel>Upload Supporting Documents</FormLabel>
                       <FormControl><Input type="file" {...documentUploadRef} /></FormControl>
-                      <FormDescription>Upload a single file (PDF, JPG, PNG). Max size: 5MB.</FormDescription>
+                      <FormDescription>Upload a single file (PDF, JPG, PNG) containing your passport bio page, visa/permit page, and entry stamp. Max size: 5MB.</FormDescription>
                       <FormMessage />
                   </FormItem>
               )} />
+              
+              {overstayDays !== null && overstayDays > 90 && (
+                <FormField control={form.control} name="policeClearanceUpload" render={({ field }) => (
+                  <FormItem className="rounded-md border border-destructive bg-destructive/5 p-4">
+                      <FormLabel className="font-bold text-destructive">Police Clearance Certificate (Mandatory)</FormLabel>
+                      <FormControl><Input type="file" {...policeClearanceUploadRef} className="bg-background" /></FormControl>
+                      <FormDescription className="text-destructive/80">As your overstay exceeds 90 days, a police clearance certificate is required for your application.</FormDescription>
+                      <FormMessage />
+                  </FormItem>
+              )} />
+              )}
+              
               <FormField control={form.control} name="terms" render={({ field }) => (
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                       <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl>
