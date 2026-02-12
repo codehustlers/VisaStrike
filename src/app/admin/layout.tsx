@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAdmin } from '@/hooks/use-admin';
-import { Loader, LayoutDashboard, Users, Files } from 'lucide-react';
+import { Loader, LayoutDashboard, Users, Files, Search } from 'lucide-react';
 import { Logo } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { Header } from '@/components/layout/header';
@@ -14,6 +14,7 @@ const adminNavLinks = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/agents', label: 'Agents', icon: Users },
   { href: '/admin/cases', label: 'Cases', icon: Files },
+  { href: '/admin/efns-tools', label: 'eFNS Tools', icon: Search },
 ];
 
 export default function AdminLayout({
