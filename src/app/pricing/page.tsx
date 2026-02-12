@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Check, Minus } from "lucide-react";
 import { packages } from "@/lib/services";
 import { cn } from "@/lib/utils";
+import PaystackButton from "@/components/paystack-button";
 
 const allFeaturesList = [
     "Full Case Review & Analysis",
@@ -96,9 +97,16 @@ export default function PricingPage() {
                   </ul>
                 </CardContent>
                 <CardFooter className="flex flex-col items-stretch gap-2">
-                  <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                    <Link href="/start/next-steps">Pay Deposit / Start</Link>
-                  </Button>
+                  <PaystackButton
+                    email="user@example.com"
+                    amount={pkg.deposit * 100}
+                    metadata={{
+                      package_name: pkg.name,
+                      package_id: pkg.id,
+                    }}
+                    text="Pay Deposit / Start"
+                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                  />
                   <p className="text-xs text-muted-foreground text-center">What happens next: Pay deposit, then access our secure intake form.</p>
                 </CardFooter>
               </Card>
