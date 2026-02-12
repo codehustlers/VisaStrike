@@ -20,7 +20,24 @@ export function Footer() {
                         We provide professional immigration support services. Outcomes and processing times are not guaranteed. Decisions rest with relevant authorities.
                     </p>
                 </div>
-                <div className="md:col-start-3 md:flex md:flex-col md:items-end">
+                
+                <div>
+                    <h4 className="font-headline font-semibold">Affiliates</h4>
+                    <ul className="mt-4 space-y-2">
+                        <li>
+                            <Link href="/agents/register" className="text-sm text-muted-foreground hover:text-foreground">
+                                Become an Agent
+                            </Link>
+                        </li>
+                        <li>
+                            <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">
+                                Agent Login
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
+
+                <div className="md:flex md:flex-col md:items-end">
                     <h4 className="font-headline font-semibold">Get Started</h4>
                     <ul className="mt-4 space-y-2">
                         <li>
