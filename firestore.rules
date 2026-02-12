@@ -28,5 +28,10 @@ service cloud.firestore {
       // Admin can read, update any form, and list all forms.
       allow read, update, list: if isAdmin();
     }
+
+    match /settings/{settingId} {
+      // Admins can read and write any settings document.
+      allow read, write: if isAdmin();
+    }
   }
 }

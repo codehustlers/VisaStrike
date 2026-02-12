@@ -135,6 +135,17 @@
         "createdAt",
         "status"
       ]
+    },
+    "affiliateSettings": {
+      "title": "Affiliate Settings",
+      "description": "Stores configuration for the affiliate program.",
+      "type": "object",
+      "properties": {
+        "minimumPayoutAmount": {
+          "type": "number",
+          "description": "The minimum commission balance an agent must have to be eligible for a payout."
+        }
+      }
     }
   },
   "auth": {
@@ -154,6 +165,12 @@
         "$ref": "#/entities/intakeForm"
       },
       "description": "Stores intake form submissions from users."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/affiliateSettings"
+      },
+      "description": "Stores global application settings. Document ID specifies the setting area, e.g., 'affiliate'."
     }
   }
 }

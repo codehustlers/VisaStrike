@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthUser } from '@/hooks/use-auth-user';
-import { Loader, LayoutDashboard, Users, Files, Search } from 'lucide-react';
+import { Loader, LayoutDashboard, Users, Files, Search, Settings } from 'lucide-react';
 import { Logo } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { Header } from '@/components/layout/header';
@@ -15,6 +15,7 @@ const adminNavLinks = [
   { href: '/admin/agents', label: 'Agents', icon: Users },
   { href: '/admin/cases', label: 'Cases', icon: Files },
   { href: '/admin/efns-tools', label: 'eFNS Tools', icon: Search },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AdminLayout({
@@ -65,7 +66,7 @@ export default function AdminLayout({
                   href={link.href}
                   className={cn(
                     'flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground transition-all hover:text-sidebar-primary',
-                    pathname === link.href && 'bg-sidebar-accent text-sidebar-primary'
+                    pathname.startsWith(link.href) && (link.href !== '/admin' || pathname === '/admin') ? 'bg-sidebar-accent text-sidebar-primary' : ''
                   )}
                 >
                   <link.icon className="h-4 w-4" />
