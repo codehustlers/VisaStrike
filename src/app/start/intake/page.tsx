@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -29,7 +29,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowRight, Loader } from "lucide-react";
-import { useUser } from "@/firebase";
+import { useUser, useFirestore, useStorage } from "@/firebase";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 const formSchema = z.object({
   fullName: z.string().min(2, "Full name is required."),
@@ -40,22 +44,28 @@ const formSchema = z.object({
   caseSummary: z.string().min(50, "Please provide a brief summary of at least 50 characters."),
   hasOverstayed: z.boolean().default(false),
   overstayDetails: z.string().optional(),
-  documentUpload: z.any().optional(), // File upload logic to be added
+  documentUpload: z.any().optional(),
   terms: z.boolean().refine(val => val === true, {
     message: "You must confirm the information is true and complete.",
   }),
+}).refine(data => !data.hasOverstayed || (data.hasOverstayed && data.overstayDetails && data.overstayDetails.length > 0), {
+    message: "Overstay details are required if you have overstayed.",
+    path: ["overstayDetails"],
 });
 
 export default function IntakeFormPage() {
-  const { user, loading } = useUser();
+  const { user, loading: userLoading } = useUser();
   const router = useRouter();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const storage = useStorage();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!userLoading && !user) {
       router.replace('/login?redirect=/start/intake');
     }
-  }, [user, loading, router]);
+  }, [user, userLoading, router]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -66,6 +76,7 @@ export default function IntakeFormPage() {
       citizenship: "",
       caseSummary: "",
       hasOverstayed: false,
+      overstayDetails: "",
       terms: false,
     },
   });
@@ -75,27 +86,95 @@ export default function IntakeFormPage() {
       form.reset({
         fullName: user.displayName || "",
         email: user.email || "",
+        phone: "",
+        citizenship: "",
+        caseSummary: "",
+        hasOverstayed: false,
+        overstayDetails: "",
+        terms: false,
       });
     }
   }, [user, form]);
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    // TODO: Implement secure file upload to Firebase Storage
-    // and save form data to Firestore
-    toast({
-      title: "Intake Form Submitted!",
-      description: "Our team will review your information and get in touch shortly.",
-    });
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in to submit the form.",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    let documentUrl: string | null = null;
+
+    try {
+        const fileList = values.documentUpload as FileList | undefined;
+        if (fileList && fileList.length > 0) {
+            const file = fileList[0];
+            const storageRef = ref(storage, `intake-documents/${user.uid}/${Date.now()}-${file.name}`);
+            const uploadResult = await uploadBytes(storageRef, file);
+            documentUrl = await getDownloadURL(uploadResult.ref);
+        }
+
+        const { documentUpload, ...formData } = values;
+
+        const intakeData = {
+            ...formData,
+            userId: user.uid,
+            createdAt: serverTimestamp(),
+            documentUrl: documentUrl,
+        };
+
+        const intakeFormsCollection = collection(firestore, "intakeForms");
+
+        addDoc(intakeFormsCollection, intakeData)
+            .then(() => {
+                toast({
+                    title: "Intake Form Submitted!",
+                    description: "Our team will review your information and get in touch shortly.",
+                });
+                router.push('/account');
+            })
+            .catch((serverError) => {
+                console.error("Firestore submission error:", serverError);
+                const permissionError = new FirestorePermissionError({
+                    path: 'intakeForms/<new-doc-id>',
+                    operation: 'create',
+                    requestResourceData: intakeData,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+                 toast({
+                    variant: "destructive",
+                    title: "Submission Failed",
+                    description: serverError.message || "Could not save your form data.",
+                });
+            })
+            .finally(() => {
+                setIsSubmitting(false);
+            });
+
+    } catch (error: any) { // Catches storage errors
+        console.error("File upload error:", error);
+        toast({
+            variant: "destructive",
+            title: "Upload Failed",
+            description: error.message || "Your document could not be uploaded.",
+        });
+        setIsSubmitting(false);
+    }
   }
 
-  if (loading || !user) {
+  if (userLoading || !user) {
     return (
       <div className="flex min-h-[80vh] items-center justify-center">
         <Loader className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
+  
+  const documentUploadRef = form.register("documentUpload");
 
   return (
     <div className="bg-background">
@@ -153,9 +232,9 @@ export default function IntakeFormPage() {
               )}
                <FormField control={form.control} name="documentUpload" render={({ field }) => (
                   <FormItem>
-                      <FormLabel>Upload Documents (Coming Soon)</FormLabel>
-                      <FormControl><Input type="file" {...form.register("documentUpload")} disabled /></FormControl>
-                      <FormDescription>Secure document upload will be enabled soon. You can submit your case now and upload documents later.</FormDescription>
+                      <FormLabel>Upload Documents</FormLabel>
+                      <FormControl><Input type="file" {...documentUploadRef} /></FormControl>
+                      <FormDescription>Upload a single file (PDF, JPG, PNG). Max size: 5MB.</FormDescription>
                       <FormMessage />
                   </FormItem>
               )} />
@@ -170,7 +249,10 @@ export default function IntakeFormPage() {
                   </FormItem>
               )} />
 
-              <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Submit Intake Form <ArrowRight className="ml-2 h-5 w-5"/></Button>
+              <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={isSubmitting}>
+                {isSubmitting && <Loader className="animate-spin mr-2" />}
+                Submit Intake Form <ArrowRight className="ml-2 h-5 w-5"/>
+              </Button>
               <p className="text-sm text-muted-foreground text-center">After submission, our team will review your case and contact you within one business day via your preferred method.</p>
             </form>
           </Form>

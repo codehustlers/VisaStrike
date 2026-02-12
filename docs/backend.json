@@ -25,6 +25,66 @@
         "name",
         "createdAt"
       ]
+    },
+    "intakeForm": {
+      "title": "Intake Form",
+      "description": "Represents a client's intake form submission.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who submitted the form."
+        },
+        "fullName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "citizenship": {
+          "type": "string"
+        },
+        "contactMethod": {
+          "type": "string",
+          "enum": [
+            "Email",
+            "WhatsApp",
+            "Phone"
+          ]
+        },
+        "caseSummary": {
+          "type": "string"
+        },
+        "hasOverstayed": {
+          "type": "boolean"
+        },
+        "overstayDetails": {
+          "type": "string"
+        },
+        "documentUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "phone",
+        "citizenship",
+        "contactMethod",
+        "caseSummary",
+        "hasOverstayed",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -38,6 +98,12 @@
         "$ref": "#/entities/userProfile"
       },
       "description": "Stores user profile information. The document ID is the user's UID from Firebase Authentication."
+    },
+    "/intakeForms/{intakeFormId}": {
+      "schema": {
+        "$ref": "#/entities/intakeForm"
+      },
+      "description": "Stores intake form submissions from users."
     }
   }
 }
