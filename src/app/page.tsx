@@ -1,4 +1,4 @@
-import Image from "next/image";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,48 +8,42 @@ import { packages, homeFaqs, homeTrustBadges } from "@/lib/services";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
 const heroImage = PlaceHolderImages.find(p => p.id === 'hero-image');
+const ctaImage = PlaceHolderImages.find(p => p.id === 'cta-background');
 
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen">
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="w-full py-12 md:py-24 lg:py-32 bg-card">
-          <div className="container mx-auto px-4 md:px-6">
-            <div className="grid gap-6 lg:grid-cols-2 lg:gap-12 xl:gap-24">
-              <div className="flex flex-col justify-center space-y-4">
-                <h1 className="font-headline text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl lg:text-6xl/none">
-                  Visa Expired? Overstayed? We move fast — and we move smart.
-                </h1>
-                <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                  Stabilize your immigration situation, reduce risk, and take the next legal step with structured professional support.
-                </p>
-                <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
-                    <Link href="/pricing">
-                      Pay Deposit / Start <ArrowRight className="ml-2 h-5 w-5" />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="lg">
-                    <Link href="/support">
-                      <MessageSquare className="mr-2 h-5 w-5" /> Talk to Support
-                    </Link>
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">What happens next: After your deposit, you&apos;ll get a link to our secure intake portal to begin.</p>
+        <section
+          className="relative w-full h-[80vh] flex items-center justify-center text-center text-white parallax"
+          style={{
+            backgroundImage: `url(${heroImage?.imageUrl})`,
+          }}
+          data-ai-hint={heroImage?.imageHint}
+        >
+          <div className="absolute inset-0 bg-black/50" />
+          <div className="relative container mx-auto px-4 md:px-6">
+            <div className="flex flex-col items-center space-y-4">
+              <h1 className="font-headline text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl lg:text-7xl/none">
+                Visa Expired? Overstayed? We move fast — and we move smart.
+              </h1>
+              <p className="max-w-[700px] md:text-xl">
+                Stabilize your immigration situation, reduce risk, and take the next legal step with structured professional support.
+              </p>
+              <div className="flex flex-col gap-2 min-[400px]:flex-row">
+                <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+                  <Link href="/pricing">
+                    Pay Deposit / Start <ArrowRight className="ml-2 h-5 w-5" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="border-white text-white hover:bg-white hover:text-black">
+                  <Link href="/support">
+                    <MessageSquare className="mr-2 h-5 w-5" /> Talk to Support
+                  </Link>
+                </Button>
               </div>
-              <div className="flex items-center justify-center">
-                {heroImage && 
-                  <Image
-                    src={heroImage.imageUrl}
-                    alt={heroImage.description}
-                    data-ai-hint={heroImage.imageHint}
-                    width={1200}
-                    height={800}
-                    className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full"
-                  />
-                }
-              </div>
+              <p className="text-xs text-white/80">What happens next: After your deposit, you'll get a link to our secure intake portal to begin.</p>
             </div>
           </div>
         </section>
@@ -162,11 +156,18 @@ export default function Home() {
         </section>
 
         {/* CTA Banner Section */}
-        <section className="w-full py-12 md:py-24 lg:py-32 bg-primary text-primary-foreground">
-          <div className="container mx-auto grid items-center justify-center gap-4 px-4 text-center md:px-6">
+        <section
+          className="relative w-full py-24 md:py-32 lg:py-40 text-white parallax"
+          style={{
+            backgroundImage: `url(${ctaImage?.imageUrl})`,
+          }}
+          data-ai-hint={ctaImage?.imageHint}
+        >
+          <div className="absolute inset-0 bg-primary/80" />
+          <div className="relative container mx-auto grid items-center justify-center gap-4 px-4 text-center md:px-6">
             <div className="space-y-3">
               <h2 className="font-headline text-3xl font-bold tracking-tighter md:text-4xl/tight">Don&apos;t Wait. Act Now.</h2>
-              <p className="mx-auto max-w-[600px] text-primary-foreground/80 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+              <p className="mx-auto max-w-[600px] text-white/90 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
                 Every day counts. Secure professional support to protect your status and plan your next move.
               </p>
             </div>
