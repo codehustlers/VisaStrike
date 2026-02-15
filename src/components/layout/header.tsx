@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, User, LogOut, Loader, Shield } from "lucide-react";
+import { Menu, User, LogOut, Loader, Shield, Rows } from "lucide-react";
 import { Logo } from "@/components/icons";
 import { signOut, useAuth } from "@/firebase";
 import {
@@ -21,6 +21,7 @@ import { useAuthUser } from "@/hooks/use-auth-user";
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/pricing", label: "Pricing & Services" },
+  { href: "/features", label: "Feature Comparison" },
   { href: "/support", label: "Support" },
 ];
 

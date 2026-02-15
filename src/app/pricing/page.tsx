@@ -4,33 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Check, Minus } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { packages } from "@/lib/services";
 import { cn } from "@/lib/utils";
 import PaystackButton from "@/components/paystack-button";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import MpesaButton from "@/components/mpesa-button";
-
-const allFeaturesList = [
-    "Full Case Review & Analysis",
-    "Risk & Options Assessment Report",
-    "Step-by-Step Action Plan",
-    "Secure Document Checklist",
-    "Priority Support (Email/WhatsApp)",
-    "Application Form Preparation & Review",
-    "Supporting Document Compilation & Vetting",
-    "Submission-Ready Package",
-    "Guidance on Government Fee Payments",
-    "Penalty & Waiver Assessment",
-    "Special Pass Application Support (if applicable)",
-    "Liaison with Immigration Officials (where permissible)",
-    "Comprehensive Regularization Strategy",
-    "Dedicated Senior Case Commander",
-    "24/7 Priority Hotline",
-    "Accompanied Visits (where required/permissible)",
-    "End-to-End Concierge Service",
-];
-const allFeatures = [...new Set(allFeaturesList)];
 
 export default function PricingPage() {
     const pricingHeaderImage = PlaceHolderImages.find(p => p.id === 'pricing-header');
@@ -43,24 +22,16 @@ export default function PricingPage() {
         
         if (pkg.features.some(f => f.startsWith("Includes all StrikeResolve"))) {
             features = [...features, ...getPackageFeatures("strikeresolve")];
-        } else if (pkg.features.some(f => f.startsWith("Includes all StrikeExtend"))) {
+        }
+        if (pkg.features.some(f => f.startsWith("Includes all StrikeExtend"))) {
             features = [...features, ...getPackageFeatures("strikeextend")];
-        } else if (pkg.features.some(f => f.startsWith("Includes all StrikeStart"))) {
+        }
+        if (pkg.features.some(f => f.startsWith("Includes all StrikeStart"))) {
             features = [...features, ...getPackageFeatures("strikestart")];
         }
         
         return [...new Set(features)];
     }
-
-    const featureMatrix = allFeatures.map(feature => {
-        return {
-            feature,
-            packages: packages.map(pkg => {
-                const pkgFeatures = getPackageFeatures(pkg.id);
-                return pkgFeatures.includes(feature);
-            })
-        }
-    });
 
   return (
     <div className="bg-background">
@@ -147,34 +118,13 @@ export default function PricingPage() {
             ))}
           </div>
 
-          <div className="hidden lg:block pt-16">
+          <div className="text-center pt-16">
             <h2 className="font-headline text-center text-3xl font-bold tracking-tighter sm:text-4xl mb-8">
-              Compare All Features
+              Need More Details?
             </h2>
-            <Card>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead className="w-[300px]">Feature</TableHead>
-                            {packages.map(pkg => (
-                                <TableHead key={pkg.id} className="text-center">{pkg.name}</TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {featureMatrix.map(({ feature, packages: pkgSupport }, index) => (
-                            <TableRow key={index}>
-                                <TableCell className="font-medium">{feature}</TableCell>
-                                {pkgSupport.map((supported, i) => (
-                                    <TableCell key={i} className="text-center">
-                                        {supported ? <Check className="mx-auto h-5 w-5 text-primary" /> : <Minus className="mx-auto h-5 w-5 text-muted-foreground" />}
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </Card>
+            <Button asChild size="lg">
+                <Link href="/features">View Full Feature Comparison <ArrowRight className="ml-2 h-5 w-5" /></Link>
+            </Button>
           </div>
 
           <div className="pt-16">
