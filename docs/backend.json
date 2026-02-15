@@ -41,6 +41,10 @@
             "disabled",
             "banned"
           ]
+        },
+        "referredBy": {
+          "type": "string",
+          "description": "The UID of the referral agent who referred this user."
         }
       },
       "required": [
@@ -146,6 +150,20 @@
           "description": "The minimum commission balance an agent must have to be eligible for a payout."
         }
       }
+    },
+    "referralCodeMap": {
+      "title": "Referral Code Map",
+      "description": "Maps a public referral code to the agent's user ID.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "type": "string",
+          "description": "The UID of the agent."
+        }
+      },
+      "required": [
+        "agentId"
+      ]
     }
   },
   "auth": {
@@ -171,6 +189,12 @@
         "$ref": "#/entities/affiliateSettings"
       },
       "description": "Stores global application settings. Document ID specifies the setting area, e.g., 'affiliate'."
+    },
+    "/referralCodes/{referralCode}": {
+      "schema": {
+        "$ref": "#/entities/referralCodeMap"
+      },
+      "description": "Publicly readable map to find an agent ID from a referral code. Document ID is the referral code."
     }
   }
 }

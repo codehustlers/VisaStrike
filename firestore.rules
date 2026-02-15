@@ -33,5 +33,16 @@ service cloud.firestore {
       // Admins can read and write any settings document.
       allow read, write: if isAdmin();
     }
+
+    match /referralCodes/{referralCode} {
+      // Allow anyone to read this mapping for signup attribution.
+      allow get: if true;
+
+      // An agent can create their own referral code mapping.
+      allow create: if request.auth != null && request.resource.data.agentId == request.auth.uid;
+
+      // Only admins can update or delete mappings.
+      allow update, delete: if isAdmin();
+    }
   }
 }

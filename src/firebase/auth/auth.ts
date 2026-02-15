@@ -6,9 +6,10 @@ import {
   type Auth,
   updateProfile,
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, type Firestore } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { getReferralCodeFromCookie } from '@/hooks/use-referral-tracking';
 
 export interface SignUpData {
   name: string;
@@ -27,6 +28,27 @@ export interface AgentSignUpData {
   whatsapp_phone: string;
 }
 
+/**
+ * Looks up an agent's user ID from a given referral code.
+ * This function securely reads from the public `referralCodes` collection.
+ * @param firestore - The Firestore instance.
+ * @param code - The referral code to look up.
+ * @returns The agent's user ID (UID) or null if not found.
+ */
+async function getAgentIdByReferralCode(firestore: Firestore, code: string): Promise<string | null> {
+    if (!code) return null;
+    const codeRef = doc(firestore, 'referralCodes', code);
+    try {
+        const docSnap = await getDoc(codeRef);
+        if (docSnap.exists()) {
+            return docSnap.data().agentId;
+        }
+    } catch (error) {
+        console.error("Error getting agent by referral code:", error);
+    }
+    return null;
+}
+
 export async function agentSignUp(auth: Auth, firestore: Firestore, data: AgentSignUpData) {
   const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
   const user = userCredential.user;
@@ -37,7 +59,7 @@ export async function agentSignUp(auth: Auth, firestore: Firestore, data: AgentS
   const referral_code = Math.random().toString(36).substring(2, 8).toUpperCase();
   const coupon_code = data.name.replace(/\s+/g, '').toUpperCase() + '10';
 
-  const userProfileData = {
+  const userProfileData: { [key: string]: any } = {
     name: data.name,
     email: user.email,
     createdAt: serverTimestamp(),
@@ -47,6 +69,14 @@ export async function agentSignUp(auth: Auth, firestore: Firestore, data: AgentS
     referral_code,
     coupon_code,
   };
+
+  const referralCodeFromCookie = getReferralCodeFromCookie();
+  if (referralCodeFromCookie) {
+    const agentId = await getAgentIdByReferralCode(firestore, referralCodeFromCookie);
+    if (agentId) {
+        userProfileData.referredBy = agentId;
+    }
+  }
 
   const userDocRef = doc(firestore, 'users', user.uid);
 
@@ -60,6 +90,19 @@ export async function agentSignUp(auth: Auth, firestore: Firestore, data: AgentS
       errorEmitter.emit('permission-error', permissionError);
     });
 
+  // Create the public referral code mapping
+  const referralCodeMapData = { agentId: user.uid };
+  const referralCodeRef = doc(firestore, 'referralCodes', referral_code);
+  setDoc(referralCodeRef, referralCodeMapData)
+    .catch((serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: referralCodeRef.path,
+            operation: 'create',
+            requestResourceData: referralCodeMapData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
+
   return user;
 }
 
@@ -71,12 +114,21 @@ export async function signUp(auth: Auth, firestore: Firestore, data: SignUpData)
   // Update the user's profile in Firebase Auth
   await updateProfile(user, { displayName: data.name });
 
-  const userProfileData = {
+  const userProfileData: { [key: string]: any } = {
     name: data.name,
     email: user.email,
     createdAt: serverTimestamp(),
     role: 'user',
   };
+
+  // Check for a referral cookie and attribute the signup if found
+  const referralCode = getReferralCodeFromCookie();
+  if (referralCode) {
+    const agentId = await getAgentIdByReferralCode(firestore, referralCode);
+    if (agentId) {
+        userProfileData.referredBy = agentId;
+    }
+  }
 
   const userDocRef = doc(firestore, 'users', user.uid);
 
