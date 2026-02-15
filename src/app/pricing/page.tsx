@@ -102,7 +102,6 @@ export default function PricingPage() {
                       }}
                     />
                     <PaystackButton
-                      email="user@example.com"
                       amount={pkg.deposit * 100}
                       metadata={{
                         package_name: pkg.name,

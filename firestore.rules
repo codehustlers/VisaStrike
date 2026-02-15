@@ -10,9 +10,16 @@ service cloud.firestore {
              && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
     match /users/{userId} {
-      // User can create, read, update own profile.
-      allow create, read, update: if request.auth != null && request.auth.uid == userId;
+      // Allow create for any authenticated user, not just owner, to support agent signup.
+      allow create: if request.auth != null;
+      
+      // User can read, update own profile.
+      allow read, update: if isOwner(userId);
       
       // Admin can read, update any profile, and list all profiles.
       allow read, update, list: if isAdmin();
@@ -20,10 +27,10 @@ service cloud.firestore {
 
     match /intakeForms/{intakeFormId} {
       // User can create their own form.
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
+      allow create: if isOwner(request.resource.data.userId);
       
       // User can read their own form.
-      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwner(resource.data.userId);
       
       // Admin can read, update any form, and list all forms.
       allow read, update, list: if isAdmin();
@@ -39,10 +46,34 @@ service cloud.firestore {
       allow get: if true;
 
       // An agent can create their own referral code mapping.
-      allow create: if request.auth != null && request.resource.data.agentId == request.auth.uid;
+      allow create: if isOwner(request.resource.data.agentId);
 
       // Only admins can update or delete mappings.
       allow update, delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      // User can create their own order.
+      allow create: if isOwner(request.resource.data.userId);
+
+      // User who placed order, agent who referred, and admins can read.
+      allow read: if isOwner(resource.data.userId) 
+                    || isOwner(resource.data.referralAgentId)
+                    || isAdmin();
+
+      // Only Admin can list or update orders.
+      allow list, update: if isAdmin();
+    }
+    
+    match /commissions/{commissionId} {
+      // The user who placed the order can trigger the creation of a commission.
+      allow create: if isOwner(request.resource.data.userId);
+
+      // The agent who earned the commission can read it. Admins can read all.
+      allow read: if isOwner(resource.data.agentId) || isAdmin();
+
+      // Admin can list and update commissions.
+      allow list, update: if isAdmin();
     }
   }
 }

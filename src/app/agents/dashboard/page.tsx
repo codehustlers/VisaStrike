@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { Loader, User, CheckCircle, Clock, DollarSign, Copy, Share2, HelpCircle } from 'lucide-react';
@@ -10,6 +10,10 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useFirestore, useCollection } from '@/firebase';
+import { collection, query, where, Timestamp, type DocumentData } from 'firebase/firestore';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const PendingApprovalView = () => (
     <div className="container mx-auto max-w-4xl py-12 md:py-24">
@@ -38,10 +42,56 @@ const DisabledView = ({ status }: { status: 'disabled' | 'banned' }) => (
     </div>
 );
 
+interface CommissionData extends DocumentData {
+    id: string;
+    orderId: string;
+    commissionAmount: number;
+    status: 'pending' | 'approved' | 'paid' | 'reversed';
+    createdAt: Timestamp;
+}
+
+const getStatusBadgeVariant = (status: CommissionData['status']): BadgeProps['variant'] => {
+    switch (status) {
+        case 'pending': return 'secondary';
+        case 'approved': return 'default';
+        case 'paid': return 'outline'; // This should be a success variant, maybe we add one later
+        case 'reversed': return 'destructive';
+        default: return 'secondary';
+    }
+};
+
 const ActiveDashboardView = ({ agent }: { agent: any }) => {
     const { toast } = useToast();
+    const firestore = useFirestore();
     const siteUrl = typeof window !== 'undefined' ? window.location.origin : 'https://visastrike.com';
     const referralLink = `${siteUrl}/?ref=${agent.referral_code}`;
+
+    const commissionsQuery = useMemo(() => {
+        if (!firestore || !agent.id) return null;
+        return query(
+            collection(firestore, 'commissions'),
+            where('agentId', '==', agent.id)
+        );
+    }, [firestore, agent.id]);
+
+    const { data: commissions, loading: commissionsLoading } = useCollection<CommissionData>(commissionsQuery);
+
+    const kpis = useMemo(() => {
+        if (!commissions) return { conversions: 0, pending: 0, paid: 0 };
+        const pending = commissions
+            .filter(c => c.status === 'pending' || c.status === 'approved')
+            .reduce((sum, c) => sum + c.commissionAmount, 0);
+
+        const paid = commissions
+            .filter(c => c.status === 'paid')
+            .reduce((sum, c) => sum + c.commissionAmount, 0);
+        
+        return {
+            conversions: commissions.length,
+            pending: pending,
+            paid: paid,
+        };
+    }, [commissions]);
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -65,21 +115,11 @@ const ActiveDashboardView = ({ agent }: { agent: any }) => {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Referral Clicks</CardTitle>
-                        <User className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">0</div>
-                        <p className="text-xs text-muted-foreground">in the last 30 days</p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Conversions</CardTitle>
                         <CheckCircle className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">0</div>
+                        {commissionsLoading ? <Skeleton className="h-8 w-12" /> : <div className="text-2xl font-bold">{kpis.conversions}</div>}
                         <p className="text-xs text-muted-foreground">Total successful referrals</p>
                     </CardContent>
                 </Card>
@@ -89,7 +129,7 @@ const ActiveDashboardView = ({ agent }: { agent: any }) => {
                         <Clock className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">KES 0</div>
+                        {commissionsLoading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">KES {kpis.pending.toLocaleString()}</div>}
                         <p className="text-xs text-muted-foreground">Awaiting balance payment/approval</p>
                     </CardContent>
                 </Card>
@@ -99,8 +139,18 @@ const ActiveDashboardView = ({ agent }: { agent: any }) => {
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">KES 0</div>
+                       {commissionsLoading ? <Skeleton className="h-8 w-24" /> : <div className="text-2xl font-bold">KES {kpis.paid.toLocaleString()}</div>}
                         <p className="text-xs text-muted-foreground">Total commissions paid out</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Referral Clicks</CardTitle>
+                        <User className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">0</div>
+                        <p className="text-xs text-muted-foreground">in the last 30 days (coming soon)</p>
                     </CardContent>
                 </Card>
             </div>
@@ -140,18 +190,49 @@ const ActiveDashboardView = ({ agent }: { agent: any }) => {
                 </Card>
             </div>
 
-            {/* Transactions & Payouts Placeholders */}
+            {/* Transactions */}
             <Card>
                 <CardHeader>
                     <CardTitle>Transactions</CardTitle>
                     <CardDescription>A record of your referral commissions.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-center py-12 text-muted-foreground">
-                        <HelpCircle className="mx-auto h-12 w-12" />
-                        <h3 className="mt-4 text-lg font-semibold">No transactions yet</h3>
-                        <p>When a referral makes a purchase, it will appear here.</p>
-                    </div>
+                   {commissionsLoading && (
+                       <div className="flex items-center justify-center p-8">
+                           <Loader className="h-6 w-6 animate-spin text-primary" />
+                       </div>
+                   )}
+                   {!commissionsLoading && commissions && commissions.length > 0 && (
+                       <Table>
+                           <TableHeader>
+                               <TableRow>
+                                   <TableHead>Date</TableHead>
+                                   <TableHead>Order ID</TableHead>
+                                   <TableHead>Commission</TableHead>
+                                   <TableHead className="text-right">Status</TableHead>
+                               </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                               {commissions.map((c) => (
+                                   <TableRow key={c.id}>
+                                       <TableCell>{c.createdAt?.toDate().toLocaleDateString()}</TableCell>
+                                       <TableCell className="font-mono text-xs">{c.orderId}</TableCell>
+                                       <TableCell>KES {c.commissionAmount.toLocaleString()}</TableCell>
+                                       <TableCell className="text-right">
+                                           <Badge variant={getStatusBadgeVariant(c.status)}>{c.status}</Badge>
+                                       </TableCell>
+                                   </TableRow>
+                               ))}
+                           </TableBody>
+                       </Table>
+                   )}
+                   {!commissionsLoading && (!commissions || commissions.length === 0) && (
+                        <div className="text-center py-12 text-muted-foreground">
+                            <HelpCircle className="mx-auto h-12 w-12" />
+                            <h3 className="mt-4 text-lg font-semibold">No transactions yet</h3>
+                            <p>When a referral makes a purchase, it will appear here.</p>
+                        </div>
+                   )}
                 </CardContent>
             </Card>
 

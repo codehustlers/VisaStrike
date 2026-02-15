@@ -80,28 +80,32 @@ export async function agentSignUp(auth: Auth, firestore: Firestore, data: AgentS
 
   const userDocRef = doc(firestore, 'users', user.uid);
 
-  setDoc(userDocRef, userProfileData)
-    .catch((serverError) => {
-      const permissionError = new FirestorePermissionError({
-        path: userDocRef.path,
-        operation: 'create',
-        requestResourceData: userProfileData,
-      });
-      errorEmitter.emit('permission-error', permissionError);
+  // Use a separate try-catch for the Firestore operation to avoid breaking signup flow
+  try {
+    await setDoc(userDocRef, userProfileData);
+  } catch (serverError: any) {
+    const permissionError = new FirestorePermissionError({
+      path: userDocRef.path,
+      operation: 'create',
+      requestResourceData: userProfileData,
     });
+    errorEmitter.emit('permission-error', permissionError);
+  }
 
   // Create the public referral code mapping
   const referralCodeMapData = { agentId: user.uid };
   const referralCodeRef = doc(firestore, 'referralCodes', referral_code);
-  setDoc(referralCodeRef, referralCodeMapData)
-    .catch((serverError) => {
-        const permissionError = new FirestorePermissionError({
-            path: referralCodeRef.path,
-            operation: 'create',
-            requestResourceData: referralCodeMapData,
-        });
-        errorEmitter.emit('permission-error', permissionError);
+  
+  try {
+    await setDoc(referralCodeRef, referralCodeMapData);
+  } catch (serverError: any) {
+    const permissionError = new FirestorePermissionError({
+        path: referralCodeRef.path,
+        operation: 'create',
+        requestResourceData: referralCodeMapData,
     });
+    errorEmitter.emit('permission-error', permissionError);
+  }
 
   return user;
 }
@@ -132,7 +136,7 @@ export async function signUp(auth: Auth, firestore: Firestore, data: SignUpData)
 
   const userDocRef = doc(firestore, 'users', user.uid);
 
-  // Set the user document in Firestore without awaiting, and catch errors
+  // Set the user document in Firestore, but don't block the return
   setDoc(userDocRef, userProfileData)
     .catch((serverError) => {
       const permissionError = new FirestorePermissionError({

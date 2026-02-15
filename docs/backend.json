@@ -164,6 +164,107 @@
       "required": [
         "agentId"
       ]
+    },
+    "order": {
+      "title": "Order",
+      "description": "Represents a customer's order for a service package.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who made the purchase."
+        },
+        "packageId": {
+          "type": "string"
+        },
+        "packageName": {
+          "type": "string"
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "The amount paid (deposit)."
+        },
+        "fullPrice": {
+          "type": "number",
+          "description": "The full price of the package."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "mpesa",
+            "paystack_card"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "referralAgentId": {
+          "type": "string",
+          "description": "The UID of the agent who referred this user."
+        }
+      },
+      "required": [
+        "userId",
+        "packageId",
+        "packageName",
+        "amountPaid",
+        "fullPrice",
+        "paymentMethod",
+        "createdAt"
+      ]
+    },
+    "commission": {
+      "title": "Commission",
+      "description": "Represents a commission earned by an agent.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "type": "string",
+          "description": "The UID of the agent who earned the commission."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "The ID of the order that generated the commission."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who made the purchase."
+        },
+        "commissionAmount": {
+          "type": "number"
+        },
+        "baseAmount": {
+          "type": "number",
+          "description": "The order value used for calculation (full package price)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "paid",
+            "reversed"
+          ],
+          "default": "pending"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "agentId",
+        "orderId",
+        "userId",
+        "commissionAmount",
+        "baseAmount",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -195,6 +296,18 @@
         "$ref": "#/entities/referralCodeMap"
       },
       "description": "Publicly readable map to find an agent ID from a referral code. Document ID is the referral code."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/order"
+      },
+      "description": "Stores customer orders for service packages."
+    },
+    "/commissions/{commissionId}": {
+      "schema": {
+        "$ref": "#/entities/commission"
+      },
+      "description": "The ledger for all commissions earned by agents."
     }
   }
 }
