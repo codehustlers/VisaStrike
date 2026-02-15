@@ -75,5 +75,10 @@ service cloud.firestore {
       // Admin can list and update commissions.
       allow list, update: if isAdmin();
     }
+
+    match /payouts/{payoutId} {
+      // Only admins can create, read, and manage payouts.
+      allow read, write, list: if isAdmin();
+    }
   }
 }

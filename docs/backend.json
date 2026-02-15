@@ -254,6 +254,10 @@
         },
         "notes": {
           "type": "string"
+        },
+        "payoutId": {
+          "type": "string",
+          "description": "The ID of the payout batch this commission was included in."
         }
       },
       "required": [
@@ -264,6 +268,39 @@
         "baseAmount",
         "status",
         "createdAt"
+      ]
+    },
+    "payout": {
+      "title": "Payout",
+      "description": "Represents a batch payout made to one or more agents.",
+      "type": "object",
+      "properties": {
+        "processedBy": {
+          "type": "string",
+          "description": "The UID of the admin who processed the payout."
+        },
+        "payoutDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount paid out in this batch."
+        },
+        "agentCount": {
+          "type": "number",
+          "description": "The number of agents included in this payout."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes, e.g., 'Q1 2024 Payout Batch'."
+        }
+      },
+      "required": [
+        "processedBy",
+        "payoutDate",
+        "totalAmount",
+        "agentCount"
       ]
     }
   },
@@ -308,6 +345,12 @@
         "$ref": "#/entities/commission"
       },
       "description": "The ledger for all commissions earned by agents."
+    },
+    "/payouts/{payoutId}": {
+      "schema": {
+        "$ref": "#/entities/payout"
+      },
+      "description": "Stores batch payout records."
     }
   }
 }
