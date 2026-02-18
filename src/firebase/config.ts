@@ -4,10 +4,11 @@
 // You can find this in your project's settings page.
 // https://console.firebase.google.com/
 export const firebaseConfig = {
-  apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "123456789012",
-  appId: "1:123456789012:web:a1b2c3d4e5f6a7b8c9d0e1",
+  apiKey: "AIzaSyCBrxIoiFN5BckBBNCvT2CtRfQXFipgRzQ",
+  authDomain: "studio-8014823000-f4fb0.firebaseapp.com",
+  projectId: "studio-8014823000-f4fb0",
+  storageBucket: "studio-8014823000-f4fb0.appspot.com",
+  messagingSenderId: "252198235185",
+  appId: "1:252198235185:web:5e9d912f4d9309259a7910",
+  measurementId: "G-508HXGM24R"
 };
