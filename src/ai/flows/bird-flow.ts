@@ -3,7 +3,6 @@
  * @fileOverview A wrapper for the Bird.com communications API.
  *
  * This file provides a secure backend flow to send messages (e.g., SMS, WhatsApp).
- * NOTE: This is currently a MOCK implementation and does not call a live API.
  * The API key is assumed to be in the BIRD_API_KEY environment variable.
  */
 
@@ -36,37 +35,54 @@ const sendSmsFlow = ai.defineFlow(
     outputSchema: SendSmsOutputSchema,
   },
   async (input) => {
-    // This is a MOCK implementation.
-    // In a real-world scenario, you would:
-    // 1. Get BIRD_API_KEY from process.env
-    // 2. Use an HTTP client to call the Bird.com API endpoint for sending SMS.
-    //    (e.g., POST to https://rest.bird.com/messages)
-    // 3. Handle the response and potential errors.
-
-    console.log(`[BIRD.COM MOCK] Received SMS request.`);
-    console.log(` > To: ${input.to}`);
-    console.log(` > From: ${input.from}`);
-    console.log(` > Body: ${input.body}`);
-
     const apiKey = process.env.BIRD_API_KEY;
 
     if (!apiKey) {
-        console.error('[BIRD.COM MOCK] Error: BIRD_API_KEY is not set in environment variables.');
-        return {
-            success: false,
-            status: 'failed_configuration_error',
-        };
+      console.error('[Bird.com] Error: BIRD_API_KEY is not set in environment variables.');
+      return {
+        success: false,
+        status: 'failed_configuration_error',
+      };
     }
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1200));
 
-    // Simulate a successful request
-    const mockMessageId = `mb-mock-${Date.now()}`;
-    return {
-      success: true,
-      messageId: mockMessageId,
-      status: 'sent',
-    };
+    try {
+      const response = await fetch('https://rest.bird.com/messages', {
+        method: 'POST',
+        headers: {
+          'Authorization': `ApiKey ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          originator: input.from,
+          recipients: [input.to],
+          body: input.body,
+        }),
+      });
+
+      const responseData = await response.json();
+
+      if (!response.ok) {
+        const errorMessage = responseData.errors?.[0]?.description || `API request failed with status ${response.status}`;
+        console.error('[Bird.com] API Error:', errorMessage, responseData);
+        return {
+          success: false,
+          status: `failed_api_error`,
+        };
+      }
+
+      // Assuming the successful response contains an 'id' for the message and a 'status'
+      return {
+        success: true,
+        messageId: responseData.id,
+        status: responseData.status || 'sent',
+      };
+
+    } catch (error: any) {
+      console.error('[Bird.com] Network or runtime error:', error);
+      return {
+        success: false,
+        status: 'failed_network_error',
+      };
+    }
   }
 );
